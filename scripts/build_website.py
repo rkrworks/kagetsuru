@@ -14,6 +14,7 @@ shutil.copyfile("game/assets/portraits/portraits.png", f"{PUB}/media/portraits.p
 def page_shell(slug, title, body_html):
     nav = [
         ("/", "Home"),
+        ("/play", "Play Online"),
         ("/overview", "Overview"),
         ("/story", "Story"),
         ("/world", "World"),
@@ -93,7 +94,8 @@ PAGES["index.html"] = ("/", "Home", """
     <p class="tagline">When the sun forgets the living, the dead remember every oath.</p>
     <p class="hero-lead">Step into the shattered Kurogane Shogunate as Kagenori, a masked ash-samurai carrying the cursed katana Hoshikiri across nine interconnected regions, six multi-phase bosses, and twelve voiced-pace 2D cinematics.</p>
     <div class="btn-row">
-      <a href="/download" class="btn btn-primary">Download Game</a>
+      <a href="/play" class="btn btn-primary">Play in Browser</a>
+      <a href="/download" class="btn btn-secondary">Download Native</a>
       <a href="/world" class="btn btn-secondary">Explore Nine Realms</a>
     </div>
   </div>
@@ -288,8 +290,8 @@ PAGES["download.html"] = ("/download", "Download", """
     <ul><li>Linux build: <code>./scripts/build.sh &amp;&amp; ./build/kagetsuru</code></li><li>Tests: <code>make test</code></li></ul>
   </div>
   <div class="card">
-    <h3>Browser &amp; Windows Status (Transparent Note)</h3>
-    <p>Emscripten (<code>emcc</code>) and the MinGW Windows cross-compiler were not installed on the build host, so a WebAssembly browser build and precompiled <code>.exe</code> are not shipped rather than hosting a placeholder.</p>
+    <h3>Browser Edition &amp; Windows Status</h3>
+    <p>You can now <a href="/play">play KAGETSURU directly in your browser</a> via the HTML5 Canvas 2D + Web Audio edition (reusing the game's sprite sheets, 4K backgrounds, WAV audio, and portable FNV-1a JSON save format). Emscripten (<code>emcc</code>) is not installed on the build host to compile the <code>dlopen</code>-based C++ SDL2 binary directly to WebAssembly, and MinGW is not installed for a precompiled <code>.exe</code>.</p>
   </div>
   <div class="card">
     <h3>Verify Your Save Anytime</h3>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" data-type="software">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="page-type" content="software" />
+  <meta name="site-kind" content="gaming" />
+  <title>Play in Browser — KAGETSURU: Oath of the Last Sun</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .play-wrap { padding: 28px 0 48px; }
+    .canvas-shell {
+      position: relative; width: 100%; max-width: 1120px; margin: 0 auto;
+      border: 1px solid var(--gold); background: #050508; aspect-ratio: 16 / 9;
+    }
+    #game-canvas { width: 100%; height: 100%; display: block; }
+    .play-bar {
+      max-width: 1120px; margin: 14px auto 0; display: flex; flex-wrap: wrap;
+      gap: 10px; align-items: center; justify-content: space-between;
+      background: var(--surface); border: 1px solid var(--border); padding: 14px 18px;
+    }
+    .play-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .play-bar select, .play-bar input[type="range"] {
+      background: #1a1b26; color: var(--ink); border: 1px solid var(--border); padding: 7px 10px;
+    }
+    .touch-pad {
+      display: none; max-width: 1120px; margin: 12px auto 0;
+      justify-content: space-between; gap: 10px;
+    }
+    .touch-pad button {
+      background: var(--surface-2); color: var(--ink); border: 1px solid var(--gold);
+      padding: 12px 14px; font-size: 0.85rem; touch-action: manipulation;
+    }
+    @media (hover: none) and (pointer: coarse) { .touch-pad { display: flex; flex-wrap: wrap; } }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="/" class="brand">KAGE<span>TSURU</span></a>
+      <button class="menu-toggle" aria-label="Toggle Navigation">Menu</button>
+      <nav class="nav-links">
+        <a href="/">Home</a>
+        <a href="/play" class="active">Play Online</a>
+        <a href="/overview">Overview</a>
+        <a href="/story">Story</a>
+        <a href="/world">World</a>
+        <a href="/characters">Characters</a>
+        <a href="/gameplay">Gameplay</a>
+        <a href="/media">Media</a>
+        <a href="/saves">Saves</a>
+        <a href="/controls">Controls</a>
+        <a href="/download" class="nav-cta">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="play-wrap">
+    <div class="container">
+      <div class="canvas-shell">
+        <canvas id="game-canvas" width="1280" height="720"></canvas>
+      </div>
+
+      <div class="play-bar">
+        <div class="play-controls">
+          <button id="btn-new" class="btn btn-primary" style="padding:9px 16px;">New Game</button>
+          <button id="btn-cont" class="btn btn-secondary" style="padding:9px 16px;">Continue</button>
+          <select id="web-difficulty" aria-label="Difficulty">
+            <option value="0">Story Mode</option>
+            <option value="1" selected>Normal Mode</option>
+            <option value="2">Veteran Mode</option>
+          </select>
+          <select id="web-boss-practice" aria-label="Boss Practice">
+            <option value="10">Boss 1: Oni-Kabuto</option>
+            <option value="11">Boss 2: Kitsune-no-Kage</option>
+            <option value="12">Boss 3: Iron Golem</option>
+            <option value="13">Boss 4: Yuki-no-Kenshi</option>
+            <option value="14">Boss 5: Lord Akatsuki</option>
+            <option value="15">Boss 6: Munetaka</option>
+          </select>
+          <button id="btn-practice" class="btn btn-secondary" style="padding:9px 14px;">Boss Practice</button>
+        </div>
+
+        <div class="play-controls">
+          <label style="font-size:0.82rem;color:var(--muted);">Vol <input id="web-volume" type="range" min="0" max="100" value="75" /></label>
+          <button id="btn-export" class="btn btn-secondary" style="padding:9px 12px;">Export .json</button>
+          <label class="btn btn-secondary" style="padding:9px 12px;cursor:pointer;">
+            Import .json <input id="btn-import-file" type="file" accept=".json" hidden />
+          </label>
+          <button id="btn-fullscreen" class="btn btn-secondary" style="padding:9px 12px;">Fullscreen</button>
+        </div>
+      </div>
+
+      <div class="touch-pad">
+        <div>
+          <button data-touch-act="left">◀</button>
+          <button data-touch-act="up">▲</button>
+          <button data-touch-act="down">▼</button>
+          <button data-touch-act="right">▶</button>
+        </div>
+        <div>
+          <button data-touch-act="jump">Jump</button>
+          <button data-touch-act="atk">Katana</button>
+          <button data-touch-act="dash">Dash</button>
+          <button data-touch-act="deflect">Parry</button>
+          <button data-touch-act="spirit">Spirit</button>
+          <button data-touch-act="heal">Heal</button>
+          <button data-touch-act="interact">Use</button>
+        </div>
+      </div>
+
+      <p id="web-status" style="max-width:1120px;margin:10px auto 0;color:var(--muted);font-size:0.88rem;">Loading sprites &amp; audio...</p>
+      <p style="max-width:1120px;margin:6px auto 0;color:#8c8a98;font-size:0.84rem;">
+        HTML5 Canvas 2D + Web Audio edition sharing the exact same sprites, 4K backgrounds, WAV audio, 9 regions, 6 bosses, and FNV-1a JSON save format as the native C++ build.
+        Controls: <kbd>A</kbd>/<kbd>D</kbd> Move · <kbd>Space</kbd> Jump · <kbd>J</kbd> Katana (Hold for Charged) · <kbd>K</kbd> Dash · <kbd>L</kbd> Deflect · <kbd>U</kbd> Spirit · <kbd>H</kbd> Heal · <kbd>E</kbd> Interact · <kbd>M</kbd> Map · <kbd>Tab</kbd> Talismans.
+      </p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div><div class="brand">KAGE<span>TSURU</span>: OATH OF THE LAST SUN</div></div>
+        <div class="footer-links">
+          <a href="/saves">Save Inspector</a>
+          <a href="/controls">Controls</a>
+          <a href="/download">Native Downloads</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/app.js"></script>
+  <script src="/game_web.js"></script>
+</body>
+</html>

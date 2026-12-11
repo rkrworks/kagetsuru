@@ -15,6 +15,7 @@
       <button class="menu-toggle" aria-label="Toggle Navigation">Menu</button>
       <nav class="nav-links">
         <a href="/" class="">Home</a>
+<a href="/play" class="">Play Online</a>
 <a href="/overview" class="">Overview</a>
 <a href="/story" class="">Story</a>
 <a href="/world" class="">World</a>
@@ -48,8 +49,8 @@
     <ul><li>Linux build: <code>./scripts/build.sh &amp;&amp; ./build/kagetsuru</code></li><li>Tests: <code>make test</code></li></ul>
   </div>
   <div class="card">
-    <h3>Browser &amp; Windows Status (Transparent Note)</h3>
-    <p>Emscripten (<code>emcc</code>) and the MinGW Windows cross-compiler were not installed on the build host, so a WebAssembly browser build and precompiled <code>.exe</code> are not shipped rather than hosting a placeholder.</p>
+    <h3>Browser Edition &amp; Windows Status</h3>
+    <p>You can now <a href="/play">play KAGETSURU directly in your browser</a> via the HTML5 Canvas 2D + Web Audio edition (reusing the game's sprite sheets, 4K backgrounds, WAV audio, and portable FNV-1a JSON save format). Emscripten (<code>emcc</code>) is not installed on the build host to compile the <code>dlopen</code>-based C++ SDL2 binary directly to WebAssembly, and MinGW is not installed for a precompiled <code>.exe</code>.</p>
   </div>
   <div class="card">
     <h3>Verify Your Save Anytime</h3>
