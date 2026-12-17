@@ -70,6 +70,7 @@ export class UIController {
     on('btn-continue', () => this.cb.onContinue());
     on('btn-load-menu', () => this.openModal('saves'));
     on('btn-boss-practice', () => this.openModal('boss_practice'));
+    on('btn-dojo', () => this.cb.onOpenDojo && this.cb.onOpenDojo());
     on('btn-story-archive', () => this.openModal('archive'));
     on('btn-settings-menu', () => this.openModal('settings'));
     on('btn-modal-close', () => this.closeModal());

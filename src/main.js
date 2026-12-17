@@ -22,7 +22,8 @@ import {
   REGIONS, BOSS_INFO, CUTSCENES, NPC_DIALOGUES, LORE_ENTRIES, TALISMANS, RELICS, QUESTS, ENDINGS,
 } from './data/narrative.js';
 import { World3D } from './engine/world3d.js';
-import { createKagenoriRig } from './engine/characters3d.js';
+import { createKagenoriRigV2 } from './engine/protagonist_v2.js';
+import { DojoController } from './ui/dojo.js';
 import { ThirdPersonCamera } from './engine/camera3d.js';
 import { CombatSystem3D } from './engine/combat3d.js';
 import { UIController } from './ui/hud.js';
@@ -70,13 +71,14 @@ class Kagetsuro3DGame {
 
     // Core 3D Subsystems
     this.world = new World3D(this.scene, this.renderer);
-    this.playerRig = createKagenoriRig();
+    this.playerRig = createKagenoriRigV2();
     this.scene.add(this.playerRig.group);
     const kageRim = new THREE.PointLight(0xffdfb0, 1.35, 7.5, 1.6);
     kageRim.position.set(0.4, 2.2, 1.4);
     this.playerRig.group.add(kageRim);
     this.cameraCtrl = new ThirdPersonCamera(this.camera, this.settings);
 
+    this.dojo = new DojoController(this);
     this.combat = new CombatSystem3D(this.scene, this.world, this.audio, this.cameraCtrl, this.settings, {
       onBossStart: (boss) => this._onBossStart(boss),
       onBossPhase: (boss) => this.ui.showToast(`${boss.bossMeta.name}: "${boss.bossMeta.phase2Line}"`, '#e63946'),
@@ -92,6 +94,7 @@ class Kagetsuro3DGame {
       onContinue: () => this.continueGame(),
       onTravelRegion: (rid) => this.loadRegion(rid, 'hokora'),
       onStartBossPractice: (bid) => this.startBossPractice(bid),
+      onOpenDojo: () => this.dojo.enter(),
       onPlayCutscene: (idx) => this.playCutscene(idx),
       onReplayVoice: () => this.audio.replayLastVoice(),
       onStopVoice: () => this.audio.stopVoice(),
@@ -446,6 +449,7 @@ class Kagetsuro3DGame {
 
   _handleInteract(obj) {
     this.audio.playSfx('interact');
+    this.combat.triggerInteractAnim();
     if (obj.type === 'hokora') {
       this.combat.player.hp = this.combat.player.maxHp;
       this.combat.player.healsLeft = this.combat.player.maxHeals;
@@ -526,6 +530,7 @@ class Kagetsuro3DGame {
       heavyPressed: this.justPressed.has(k.heavyAttack) || this.justPressed.has('MOUSE_RMB'),
       chargedReleased: this.justPressed.has('MOUSE_CHARGED'),
       deflectPressed: this.justPressed.has(k.deflect),
+      blockHeld: this.keysDown.has(k.deflect),
       dodgePressed: this.justPressed.has(k.dodge),
       spiritPressed: this.justPressed.has(k.spirit),
       healPressed: this.justPressed.has(k.heal),
@@ -572,18 +577,20 @@ class Kagetsuro3DGame {
     // Update 3D world animations
     this.world.update(dt, this.elapsedTime, this.combat.player.pos);
 
-    if (this.mode === 'menu') {
+    if (this.mode === 'dojo') {
+      this.dojo.update(dt, this.elapsedTime);
+    } else if (this.mode === 'menu') {
       this.playerRig.updateAnimation('idle', dt, this.elapsedTime, 0);
       this.cameraCtrl.update(dt, this.playerRig.group.position, this.world, this.elapsedTime);
     } else if (this.mode === 'cutscene') {
-      this.playerRig.updateAnimation('idle', dt, this.elapsedTime, 0);
+      this.playerRig.updateAnimation('idle', dt, this.elapsedTime, 0, { world: this.world, grounded: true, speaking: true, footIK: true });
       this.cameraCtrl.update(dt, this.combat.player.pos, this.world, this.elapsedTime);
     } else if (this.mode === 'playing' && !this.ui.activeModal) {
       this.save.playtimeSec += dt;
       const input = this._readInput();
       if (input.lockPressed) this.combat.toggleLockOn();
 
-      this.combat.update(dt, this.elapsedTime, input, this.playerRig, this.save);
+      this.combat.update(dt, this.elapsedTime, input, this.playerRig, this.save, this.currentRegion);
       this.cameraCtrl.update(dt, this.combat.player.pos, this.world, this.elapsedTime);
 
       // Update 3D audio listener
