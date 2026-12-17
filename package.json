@@ -1,7 +1,7 @@
 {
   "name": "kagetsuru-oath-of-the-last-sun-3d",
-  "version": "3.0.0",
-  "description": "KAGETSURO: Oath of the Last Sun — Complete 3D Dark-Fantasy Action RPG",
+  "version": "4.0.0",
+  "description": "KAGETSURO: Oath of the Last Sun \u2014 Complete 3D Dark-Fantasy Action RPG",
   "type": "module",
   "scripts": {
     "build": "node scripts/bundle.mjs",

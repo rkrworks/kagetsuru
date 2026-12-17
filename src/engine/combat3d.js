@@ -373,6 +373,7 @@ export class CombatSystem3D {
       // Parry & Block state
       blocking: false,
       deflectTimer: 0,
+      parryBufferTimer: 0,
       deflectCooldown: 0,
       parryFailTimer: 0,
       parryBuffTimer: 0,
@@ -388,6 +389,17 @@ export class CombatSystem3D {
       lastParryContact: null,
     };
 
+    this.stats = {
+      perfectParries: 0,
+      blocks: 0,
+      failedParries: 0,
+      counters: 0,
+      dodges: 0,
+      staggers: 0,
+      hitsLanded: 0,
+      damageDealt: 0,
+      damageTaken: 0,
+    };
     this.hitStopTimer = 0;
     this.slowMoTimer = 0;
     this._tmpVecA = new THREE.Vector3();
@@ -465,6 +477,28 @@ export class CombatSystem3D {
     return ent;
   }
 
+  forceEnemyAttack(enemy, unparryable = false) {
+    const target = enemy || this.enemies.find((e) => e.alive);
+    if (!target || !target.alive) return false;
+    target.aggroed = true;
+    target.state = 'telegraph';
+    target.currentAttackUnparryable = Boolean(unparryable);
+    target.stateTimer = unparryable ? 0.65 : 0.46;
+    target.attackDidHit = false;
+    target.attackCooldown = 0;
+    this.vfx.spawnSparks(
+      new THREE.Vector3(target.pos.x, target.pos.y + 1.65, target.pos.z),
+      unparryable ? 0xff1e42 : 0xffb703,
+      unparryable ? 12 : 8,
+      3.8
+    );
+    return true;
+  }
+
+  resetStats() {
+    for (const k of Object.keys(this.stats)) this.stats[k] = 0;
+  }
+
   toggleLockOn() {
     if (this.cameraCtrl.lockTarget && this.cameraCtrl.lockTarget.alive) {
       const candidates = this.enemies
@@ -533,6 +567,7 @@ export class CombatSystem3D {
     // 2. Parry Riposte Counterattack!
     if (p.parryBuffTimer > 0) {
       p.parryBuffTimer = 0;
+      this.stats.counters++;
       this._startMove('atk_counter', save, playerRig);
       return;
     }
@@ -569,10 +604,16 @@ export class CombatSystem3D {
 
   triggerDeflect(save) {
     const p = this.player;
-    if (p.dead || p.deflectCooldown > 0 || p.dodgeTimer > 0) return;
+    if (p.dead || p.dodgeTimer > 0) return;
+    if (p.deflectCooldown > 0) {
+      // Buffer slightly early parry press (0.14s window) so responsive inputs execute cleanly
+      p.parryBufferTimer = 0.14;
+      return;
+    }
     const bonus = (this.settings.timingAssist ? 0.14 : 0) + (save?.talismansEquipped?.[3] ? 0.08 : 0);
     p.deflectTimer = 0.28 + bonus;
     p.deflectCooldown = 0.38;
+    p.parryBufferTimer = 0;
     p.attackTimer = 0;
     p.animState = 'deflect';
     this.audio.playSfx('katana1', { pitch: 1.42, volume: 0.45 });
@@ -609,6 +650,7 @@ export class CombatSystem3D {
       p.dodgeAnim = 'dodge_back';
     }
 
+    this.stats.dodges++;
     p.animState = p.dodgeAnim;
     this.audio.playSfx('dash');
     this.vfx.spawnSparks(new THREE.Vector3(p.pos.x, p.pos.y + 0.7, p.pos.z), 0x89d6fb, 7, 4.0);
@@ -695,6 +737,10 @@ export class CombatSystem3D {
     p.dodgeCooldown = Math.max(0, p.dodgeCooldown - dt);
     p.deflectTimer = Math.max(0, p.deflectTimer - dt);
     p.deflectCooldown = Math.max(0, p.deflectCooldown - dt);
+    p.parryBufferTimer = Math.max(0, p.parryBufferTimer - dt);
+    if (p.parryBufferTimer > 0 && p.deflectCooldown <= 0 && p.dodgeTimer <= 0) {
+      this.triggerDeflect(save);
+    }
     p.parryFailTimer = Math.max(0, p.parryFailTimer - dt);
     p.parryBuffTimer = Math.max(0, p.parryBuffTimer - dt);
     p.healTimer = Math.max(0, p.healTimer - dt);
@@ -899,6 +945,9 @@ export class CombatSystem3D {
         const hitSide = (p.comboStep % 2 === 0) ? -1 : 1;
 
         const res = e.takeDamage(katanaDmg * moveDef.dmgMult, 18 * moveDef.stagMult * staggerMult, knock, isCounter, hitSide);
+        this.stats.hitsLanded++;
+        this.stats.damageDealt += (res.finalDmg || 0);
+        if (res.staggered) this.stats.staggers++;
         p.spirit = Math.min(p.maxSpirit, p.spirit + spiritGain);
 
         const impactPos = new THREE.Vector3(tip.x * 0.5 + eCenterX * 0.5, eCenterY + 0.1, tip.z * 0.5 + eCenterZ * 0.5);
@@ -1158,6 +1207,7 @@ export class CombatSystem3D {
 
     // 1. PERFECT PARRY (Physical blade-to-blade contact point!)
     if (p.deflectTimer > 0 && !unparryable) {
+      this.stats.perfectParries++;
       p.deflectTimer = 0;
       p.parryBuffTimer = 2.0;
       p.spirit = Math.min(p.maxSpirit, p.spirit + 24);
@@ -1184,6 +1234,7 @@ export class CombatSystem3D {
         p.yaw = Math.atan2(toAttacker.x, toAttacker.z);
         if (playerRig && playerRig.setParryAlign) playerRig.setParryAlign(toAttacker);
         const staggered = attacker.applyPhysicalDeflect(toAttacker);
+        if (staggered) this.stats.staggers++;
         if (staggered && this.hooks.onFloatingText) {
           this.hooks.onFloatingText('PERFECT PARRY — STAGGERED!', '#ffd166');
         }
@@ -1203,6 +1254,7 @@ export class CombatSystem3D {
 
     // 2. ORDINARY BLOCK (Holding guard)
     if (p.blocking && !unparryable) {
+      this.stats.blocks++;
       const chip = Math.max(1, Math.round(rawDmg * 0.22));
       p.hp = Math.max(1, p.hp - chip);
       p.posture += rawDmg * 1.45;
@@ -1223,9 +1275,16 @@ export class CombatSystem3D {
     }
 
     // 3. FAILED PARRY / DIRECT HIT
+    const wasMistimedParry = p.deflectCooldown > 0 && p.deflectTimer <= 0;
     const scaled = Math.max(1, Math.round(rawDmg * ((this.settings.incomingDmgPct ?? 100) / 100)));
+    this.stats.damageTaken += scaled;
     p.hp = Math.max(0, p.hp - scaled);
-    p.hurtTimer = 0.28;
+    if (wasMistimedParry) {
+      this.stats.failedParries++;
+      p.parryFailTimer = 0.36;
+    } else {
+      p.hurtTimer = 0.28;
+    }
     p.invulnTimer = save?.talismansEquipped?.[4] ? 0.95 : 0.65;
     p.hitFlash = 0.28;
     this.audio.playSfx('hit_flesh', { pitch: 0.75 });

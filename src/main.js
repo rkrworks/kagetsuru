@@ -164,7 +164,8 @@ class Kagetsuro3DGame {
 
     this.canvas.addEventListener('mousedown', (e) => {
       this.audio.init();
-      if (this.mode !== 'playing' || this.ui.activeModal) return;
+      const activePlay = this.mode === 'playing' || (this.mode === 'dojo' && this.dojo.liveCombat);
+      if (!activePlay || this.ui.activeModal) return;
       if (e.button === 0) {
         this.justPressed.add('MOUSE_LMB');
       } else if (e.button === 2) {
@@ -190,7 +191,8 @@ class Kagetsuro3DGame {
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
     window.addEventListener('mousemove', (e) => {
-      if (this.mode !== 'playing' || this.ui.activeModal) return;
+      const activePlay = this.mode === 'playing' || (this.mode === 'dojo' && this.dojo.liveCombat);
+      if (!activePlay || this.ui.activeModal) return;
       if (document.pointerLockElement === this.canvas || this.mouseRightDown) {
         this.cameraCtrl.addInput(e.movementX, e.movementY);
       }
@@ -578,7 +580,8 @@ class Kagetsuro3DGame {
     this.world.update(dt, this.elapsedTime, this.combat.player.pos);
 
     if (this.mode === 'dojo') {
-      this.dojo.update(dt, this.elapsedTime);
+      const dojoInput = this.dojo.liveCombat ? this._readInput() : null;
+      this.dojo.update(dt, this.elapsedTime, dojoInput);
     } else if (this.mode === 'menu') {
       this.playerRig.updateAnimation('idle', dt, this.elapsedTime, 0);
       this.cameraCtrl.update(dt, this.playerRig.group.position, this.world, this.elapsedTime);

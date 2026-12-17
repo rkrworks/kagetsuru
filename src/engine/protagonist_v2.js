@@ -536,7 +536,7 @@ export function createAnatomicalHand(side = 1, sharedMaterials = null, ctx = nul
     const j0 = new THREE.Group();
     j0.name = `${sideName}_${spec.name}_${j0Name}`;
     anchor.add(j0);
-    j0.add(makeKnuckleSphere(spec.radii[0] * 1.05, `${j0.name}_knuckle`));
+    j0.add(makeKnuckleSphere(spec.radii[0] * 0.86, `${j0.name}_knuckle`));
     j0.add(makePhalanxMesh(spec.lengths[0], spec.radii[0], spec.radii[1], false, spec.name, 'proximal'));
 
     // Joint 1 (PIP or MCP)
@@ -544,7 +544,7 @@ export function createAnatomicalHand(side = 1, sharedMaterials = null, ctx = nul
     j1.name = `${sideName}_${spec.name}_${j1Name}`;
     j1.position.set(0, -spec.lengths[0], 0);
     j0.add(j1);
-    j1.add(makeKnuckleSphere(spec.radii[1] * 1.02, `${j1.name}_knuckle`));
+    j1.add(makeKnuckleSphere(spec.radii[1] * 0.84, `${j1.name}_knuckle`));
     j1.add(makePhalanxMesh(spec.lengths[1], spec.radii[1], spec.radii[2], false, spec.name, 'middle'));
 
     // Joint 2 (DIP or IP)
@@ -552,7 +552,7 @@ export function createAnatomicalHand(side = 1, sharedMaterials = null, ctx = nul
     j2.name = `${sideName}_${spec.name}_${j2Name}`;
     j2.position.set(0, -spec.lengths[1], 0);
     j1.add(j2);
-    j2.add(makeKnuckleSphere(spec.radii[2] * 0.98, `${j2.name}_knuckle`));
+    j2.add(makeKnuckleSphere(spec.radii[2] * 0.82, `${j2.name}_knuckle`));
     j2.add(makePhalanxMesh(spec.lengths[2], spec.radii[2], spec.radii[3], true, spec.name, 'distal'));
 
     // Fingertip marker
@@ -1394,19 +1394,8 @@ export function createKagenoriRigV2() {
     scarfParent = seg;
   }
 
-  let scarfVerlet = null;
-  try {
-    if (typeof VerletClothChain === 'function') {
-      scarfVerlet = new VerletClothChain(scarfBones, {
-        segmentLength: scarfSegLen,
-        gravity: new THREE.Vector3(0, -7.8, 0),
-        damping: 0.92,
-        stiffness: 0.72,
-      });
-    }
-  } catch (_) {
-    scarfVerlet = null;
-  }
+  const scarfVerlet = new VerletClothChain(scarfBones, scarfSegLen, 0.78, 0.92);
+  scarfVerlet.gravity.set(0, -8.4, 0);
 
   // ==========================================================================
   // 1C. Sculpted Neck, Porcelain Ash Mask, 3D Eyeballs, Eyelids, Jaw & Hair
@@ -1487,7 +1476,8 @@ export function createKagenoriRigV2() {
   }
   mPos.needsUpdate = true;
   maskGeo.computeVertexNormals();
-  head.add(ctx.makeMesh(maskGeo, mats.porcelainMask, { pos: [0, 0.0, 0.006], name: 'porcelainAshMask' }));
+  const maskMesh = ctx.makeMesh(maskGeo, mats.porcelainMask, { pos: [0, 0.0, 0.006], name: 'porcelainAshMask' });
+  head.add(maskMesh);
 
   // Soot Fracture Veins etched across the Porcelain Mask
   const fracturePaths = [
@@ -1631,25 +1621,56 @@ export function createKagenoriRigV2() {
   crestGroup.add(ctx.makeMesh(new THREE.SphereGeometry(0.015, 10, 8), mats.crimsonLace, { scale: [1, 1, 0.55] }));
   head.add(crestGroup);
 
-  // Wire FacialExpressiveController
-  let facial = null;
-  try {
-    if (typeof FacialExpressiveController === 'function') {
-      facial = new FacialExpressiveController({
-        leftEye: leftEyeRig.eyeball,
-        rightEye: rightEyeRig.eyeball,
-        leftUpperLid: leftEyeRig.upperLid,
-        leftLowerLid: leftEyeRig.lowerLid,
-        rightUpperLid: rightEyeRig.upperLid,
-        rightLowerLid: rightEyeRig.lowerLid,
-        jaw,
-        head,
-        neck,
-      });
-    }
-  } catch (_) {
-    facial = null;
-  }
+  // Unified IK & Facial rig adapter matching ik_physics.js contracts
+  const ikRig = {
+    group,
+    skeleton: {
+      root: group,
+      hips,
+      spine,
+      chest,
+      neck,
+      head,
+      leftShoulder,
+      leftUpperArm,
+      leftForearm,
+      leftHand,
+      rightShoulder,
+      rightUpperArm,
+      rightForearm,
+      rightHand,
+      leftThigh,
+      leftShin,
+      leftFoot,
+      rightThigh,
+      rightShin,
+      rightFoot,
+    },
+    jaw,
+    maskGroup: maskMesh,
+    eyes: [leftEyeRig.eyeball, rightEyeRig.eyeball],
+  };
+
+  // Wire FacialExpressiveController with exact ik_physics.js signature
+  const facial = new FacialExpressiveController(ikRig, {
+    jaw,
+    mask: maskMesh,
+    eyes: [leftEyeRig.eyeball, rightEyeRig.eyeball],
+  });
+
+  const ikDebug = {
+    state: 'idle',
+    twoHandIKSolved: false,
+    leftHandToSocketDist: 0,
+    footIKActive: false,
+    pelvisOffsetY: 0,
+    leftFootDeltaY: 0,
+    rightFootDeltaY: 0,
+    verletActive: false,
+    facialActive: false,
+    blinkAmount: 0,
+  };
+  const _qVerlet = new THREE.Quaternion();
 
   // ==========================================================================
   // 1D. Sculpted Organic Arms, Independently Pivoted Sode Pauldrons, Kote & 5-Finger Hands
@@ -2028,14 +2049,15 @@ export function createKagenoriRigV2() {
     }
   }
 
-  // Natural Chudan-no-Kamae ready katana posture
+  // Authentic Chudan-no-Kamae centered two-handed katana guard posture
+  // Right hand sits across the midline so Left Arm IK snaps cleanly (< 1cm) onto lower tsuka
   function applyChudanReadyArms(breath) {
-    setRot('rightUpperArm', -0.62 + breath * 0.02, -0.34, 0.24);
-    setRot('rightForearm', -0.92, 0.14, -0.08);
-    setRot('rightHand', 0.18, -0.06, -0.10);
+    setRot('rightUpperArm', -0.54 + breath * 0.02, -0.52, -0.34);
+    setRot('rightForearm', -1.18, -0.18, -0.46);
+    setRot('rightHand', 0.24, 0.08, -0.18);
 
-    setRot('leftUpperArm', -0.68 + breath * 0.02, 0.48, -0.26);
-    setRot('leftForearm', -0.96, -0.18, 0.10);
+    setRot('leftUpperArm', -0.58 + breath * 0.02, 0.36, 0.22);
+    setRot('leftForearm', -1.06, 0.14, 0.28);
     setRot('leftHand', 0.14, 0.08, 0.12);
   }
 
@@ -2155,9 +2177,9 @@ export function createKagenoriRigV2() {
         } else {
           // Walk / Walk Slow: Two-handed composed katana carry with gentle sway
           wantTwoHandedIK = true;
-          setRot('rightUpperArm', -0.54 + sL * 0.10, -0.32, 0.24);
-          setRot('rightForearm', -0.88 + sL * 0.06, 0.12, -0.06);
-          setRot('rightHand', 0.18, -0.06, -0.08);
+          setRot('rightUpperArm', -0.52 + sL * 0.08, -0.48, -0.32);
+          setRot('rightForearm', -1.14 + sL * 0.06, -0.16, -0.42);
+          setRot('rightHand', 0.22, 0.06, -0.16);
 
           setRot('leftUpperArm', -0.62 + sL * 0.08, 0.46, -0.24);
           setRot('leftForearm', -0.92, -0.16, 0.08);
@@ -2573,9 +2595,9 @@ export function createKagenoriRigV2() {
         setRot('chest', 0.08, 0.16 + parryAlignYaw * 0.30, 0);
         setRot('head', -0.08 + parryAlignPitch * 0.2, -0.08, 0);
 
-        setRot('rightUpperArm', -1.28 + parryAlignPitch * 0.35, 0.34 + parryAlignYaw * 0.35, 0.22);
-        setRot('rightForearm', -1.22, -0.24, 0.48);
-        setRot('rightHand', 0.12, 0.15, 0.78);
+        setRot('rightUpperArm', -0.96 + parryAlignPitch * 0.30, -0.56 + parryAlignYaw * 0.30, -0.34);
+        setRot('rightForearm', -1.32, -0.18, -0.54);
+        setRot('rightHand', 0.14, 0.12, 0.62);
 
         setRot('leftThigh', -0.32, -0.12, -0.10);
         setRot('leftShin', 0.56, 0, 0);
@@ -2600,12 +2622,12 @@ export function createKagenoriRigV2() {
 
         setRot(
           'rightUpperArm',
-          lerp(-1.22, -1.92, snap) + parryAlignPitch * 0.4,
-          lerp(0.32, -0.48, snap) + parryAlignYaw * 0.4,
-          lerp(0.22, 0.78, snap)
+          lerp(-0.96, -1.48, snap) + parryAlignPitch * 0.35,
+          lerp(-0.56, -0.68, snap) + parryAlignYaw * 0.35,
+          lerp(-0.34, -0.18, snap)
         );
-        setRot('rightForearm', lerp(-1.18, -0.52, snap), -0.16, lerp(0.45, -0.35, snap));
-        setRot('rightHand', -0.18, 0.10, lerp(0.72, -0.42, snap));
+        setRot('rightForearm', lerp(-1.32, -0.92, snap), -0.18, lerp(-0.52, -0.44, snap));
+        setRot('rightHand', lerp(0.14, -0.16, snap), 0.10, lerp(0.62, -0.24, snap));
 
         setRot('leftThigh', -0.28, -0.12, -0.10);
         setRot('leftShin', 0.48, 0, 0);
@@ -2927,33 +2949,15 @@ export function createKagenoriRigV2() {
     group.updateMatrixWorld(true);
 
     // --- Two-Handed Katana Grip IK (Left Arm -> katana.leftGripSocket) ---
+    let twoHandIKSolved = false;
     if (twoHandedIK && wantTwoHandedIK && normState !== 'death') {
-      try {
-        if (typeof solveTwoHandedGrip === 'function') {
-          solveTwoHandedGrip(leftUpperArm, leftForearm, leftHand, katana.leftGripSocket, 1.0);
-        } else if (typeof solveTwoBoneIK === 'function') {
-          katana.leftGripSocket.getWorldPosition(_v1);
-          leftShoulder.getWorldPosition(_v2);
-          _v2.x -= 0.35;
-          _v2.y -= 0.25;
-          _v2.z -= 0.22;
-          solveTwoBoneIK(leftUpperArm, leftForearm, leftHand, _v1, _v2, 1.0);
-        }
-      } catch (_) {
-        // Keep blended procedural left-arm grip pose
-      }
+      twoHandIKSolved = Boolean(solveTwoHandedGrip(ikRig, katana.leftGripSocket, 1.0));
     }
 
     // --- Terrain-Conforming Foot IK ---
+    let footIKResult = null;
     if (footIK && grounded && world && typeof world.getGroundHeight === 'function' && normState !== 'death') {
-      try {
-        if (typeof solveFootIK === 'function') {
-          solveFootIK(leftThigh, leftShin, leftFoot, world, { footHeight: P.ankleY });
-          solveFootIK(rightThigh, rightShin, rightFoot, world, { footHeight: P.ankleY });
-        }
-      } catch (_) {
-        // Keep blended procedural leg pose
-      }
+      footIKResult = solveFootIK(ikRig, world, safeDt, moveSpeed, { footHeight: P.ankleY });
     }
 
     // --- Secondary Armor Dynamics: Independently Pivoted Sode Pauldrons ---
@@ -2979,30 +2983,16 @@ export function createKagenoriRigV2() {
     // --- Secondary Saya Scabbard Subtle Motion ---
     sayaPivot.rotation.x = damp(sayaPivot.rotation.x, 0.46 + Math.abs(leftThigh.rotation.x) * 0.14, 10, safeDt);
 
-    // --- Flowing Scarf Verlet Cloth Simulation (with Wind/Velocity Fallback) ---
-    let verletRan = false;
-    if (scarfVerlet && typeof scarfVerlet.update === 'function') {
-      try {
-        _v3.set(
-          Math.sin(time * 2.1) * 1.4,
-          0.35 * Math.sin(time * 3.4),
-          -(1.2 + moveSpeed * 0.85)
-        );
-        scarfVerlet.update(safeDt, _v3);
-        verletRan = true;
-      } catch (_) {
-        verletRan = false;
-      }
-    }
-    if (!verletRan) {
-      const windPush = clamp(0.18 + moveSpeed * 0.11, 0.18, 1.15);
-      for (let i = 0; i < scarfBones.length; i++) {
-        const wave = Math.sin(time * (4.2 + moveSpeed * 0.5) - i * 0.72) * (0.09 + i * 0.025);
-        const flutter = Math.cos(time * 3.1 - i * 0.6) * (0.04 + i * 0.012);
-        scarfBones[i].rotation.x = damp(scarfBones[i].rotation.x, windPush * (0.55 + i * 0.10) + wave, 10, safeDt);
-        scarfBones[i].rotation.z = damp(scarfBones[i].rotation.z, flutter - smoothedTurn * 0.12, 10, safeDt);
-      }
-    }
+    // --- Flowing Scarf Verlet Cloth Simulation ---
+    group.updateMatrixWorld(true);
+    scarfBones[0].getWorldPosition(_v1);
+    chest.getWorldQuaternion(_qVerlet);
+    _v3.set(
+      Math.sin(time * 2.1) * 1.4,
+      0.35 * Math.sin(time * 3.4),
+      -(1.2 + moveSpeed * 0.85)
+    );
+    scarfVerlet.update(safeDt, _v1, _qVerlet, _v3, null);
 
     // --- 5-Finger Hand Poses ---
     const lPose = handPoseOverride?.left || (typeof handPoseOverride === 'string' ? handPoseOverride : leftHandPose);
@@ -3011,43 +3001,35 @@ export function createKagenoriRigV2() {
     rightHandRig.setPose(rPose, safeDt);
 
     // --- Facial Expressive Controller (Blinking, Gaze Tracking & Jaw) ---
-    let facialRan = false;
-    if (facial && typeof facial.update === 'function') {
-      try {
-        facial.update(safeDt, time, { lookTarget, speaking, state: normState });
-        facialRan = true;
-      } catch (_) {
-        facialRan = false;
-      }
-    }
-    if (!facialRan) {
-      // Built-in natural blink + jaw speech/breathing fallback
-      const blinkCycle = time % 4.3;
-      const blink = blinkCycle > 4.12 ? Math.sin(((blinkCycle - 4.12) / 0.18) * Math.PI) : 0;
-      leftEyeRig.upperLid.rotation.x = blink * 0.78;
-      rightEyeRig.upperLid.rotation.x = blink * 0.78;
-      leftEyeRig.lowerLid.rotation.x = -blink * 0.28;
-      rightEyeRig.lowerLid.rotation.x = -blink * 0.28;
+    facial.setSpeaking(Boolean(speaking), time, normState === 'hurt' ? 'pain' : 'neutral');
+    const validLookTarget = lookTarget && (lookTarget.isVector3 || lookTarget.isObject3D) ? lookTarget : null;
+    facial.update(safeDt, validLookTarget);
 
-      const jawOpen = speaking ? 0.08 + Math.abs(Math.sin(time * 13.5)) * 0.16 : 0;
-      jaw.rotation.x = damp(jaw.rotation.x, jawOpen, 18, safeDt);
+    // Drive 3D articulated eyelids directly from FacialExpressiveController's blinkAmount
+    const blinkAmt = facial.blinkAmount || 0;
+    leftEyeRig.upperLid.rotation.x = blinkAmt * 0.82;
+    rightEyeRig.upperLid.rotation.x = blinkAmt * 0.82;
+    leftEyeRig.lowerLid.rotation.x = -blinkAmt * 0.28;
+    rightEyeRig.lowerLid.rotation.x = -blinkAmt * 0.28;
 
-      if (lookTarget && lookTarget.isVector3) {
-        head.worldToLocal(_v4.copy(lookTarget));
-        const eyeYaw = clamp(Math.atan2(_v4.x, Math.max(0.15, _v4.z)), -0.35, 0.35);
-        const eyePitch = clamp(-Math.atan2(_v4.y - 0.11, Math.max(0.15, _v4.z)), -0.25, 0.25);
-        leftEyeRig.eyeball.rotation.y = damp(leftEyeRig.eyeball.rotation.y, eyeYaw, 14, safeDt);
-        rightEyeRig.eyeball.rotation.y = damp(rightEyeRig.eyeball.rotation.y, eyeYaw, 14, safeDt);
-        leftEyeRig.eyeball.rotation.x = damp(leftEyeRig.eyeball.rotation.x, eyePitch, 14, safeDt);
-        rightEyeRig.eyeball.rotation.x = damp(rightEyeRig.eyeball.rotation.x, eyePitch, 14, safeDt);
-      }
-    }
-
-    // --- Update Slash Trail Ribbon ---
+    // --- Update Slash Trail Ribbon & Live IK Telemetry ---
     group.updateMatrixWorld(true);
     katana.bladeBaseSocket.getWorldPosition(_v1);
     katana.bladeTipSocket.getWorldPosition(_v2);
     slashTrail.update(_v1, _v2, safeDt);
+
+    leftHand.getWorldPosition(_v1);
+    katana.leftGripSocket.getWorldPosition(_v2);
+    ikDebug.state = normState;
+    ikDebug.twoHandIKSolved = twoHandIKSolved;
+    ikDebug.leftHandToSocketDist = _v1.distanceTo(_v2);
+    ikDebug.footIKActive = Boolean(footIKResult);
+    ikDebug.pelvisOffsetY = footIKResult ? (footIKResult.pelvisOffsetY || 0) : 0;
+    ikDebug.leftFootDeltaY = footIKResult ? (footIKResult.leftDeltaY || 0) : 0;
+    ikDebug.rightFootDeltaY = footIKResult ? (footIKResult.rightDeltaY || 0) : 0;
+    ikDebug.verletActive = Boolean(scarfVerlet.initialized);
+    ikDebug.facialActive = true;
+    ikDebug.blinkAmount = blinkAmt;
   }
 
   // ==========================================================================
@@ -3095,11 +3077,13 @@ export function createKagenoriRigV2() {
   }
 
   // Initial pose settlement
-  updateAnimation('idle', 0.016, 0, 0, { twoHandedIK: false, footIK: false });
+  for (let i = 0; i < 8; i++) updateAnimation('idle', 0.05, 0, 0, { twoHandedIK: i === 7, footIK: false });
 
   return {
     group,
     bones,
+    skeleton: ikRig.skeleton,
+    ikDebug,
     leftHandRig,
     rightHandRig,
     facial,
