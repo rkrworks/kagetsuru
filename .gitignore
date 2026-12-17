@@ -1,4 +1,4 @@
-# Build outputs
+# Build outputs (legacy C++ 2D)
 build/
 *.o
 *.out
@@ -12,13 +12,23 @@ saves/
 *.bak
 settings.cfg
 
-# Web dependencies & build artifacts
+# Node / Vercel / Env
+node_modules/
+.env*
+.vercel/
+
+# Web dependencies & legacy website build artifacts
 website/node_modules/
 website/.next/
 website/dist/
 website/out/
 
-# Editor / OS
+# Editor / OS temp files
 .vscode/
+.idea/
 .DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
 *.log

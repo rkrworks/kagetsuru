@@ -1,0 +1,75 @@
+{
+  "errors": [],
+  "perfReport": [
+    {
+      "scene": "02_region0_ashen_village.png",
+      "region": 0,
+      "drawCalls": 1,
+      "triangles": 1,
+      "geometries": 419,
+      "textures": 24,
+      "enemies": 4,
+      "interactables": 7
+    },
+    {
+      "scene": "03_region1_crimson_bamboo.png",
+      "region": 1,
+      "drawCalls": 1,
+      "triangles": 1,
+      "geometries": 419,
+      "textures": 25,
+      "enemies": 4,
+      "interactables": 6
+    },
+    {
+      "scene": "04_region2_sunken_shrine.png",
+      "region": 2,
+      "drawCalls": 1,
+      "triangles": 1,
+      "geometries": 396,
+      "textures": 29,
+      "enemies": 4,
+      "interactables": 6
+    },
+    {
+      "scene": "05_region4_snowbound_pass.png",
+      "region": 4,
+      "drawCalls": 1,
+      "triangles": 1,
+      "geometries": 398,
+      "textures": 30,
+      "enemies": 4,
+      "interactables": 6
+    },
+    {
+      "scene": "06_region5_thousand_lantern_city.png",
+      "region": 5,
+      "drawCalls": 1,
+      "triangles": 1,
+      "geometries": 475,
+      "textures": 32,
+      "enemies": 4,
+      "interactables": 6
+    },
+    {
+      "scene": "07_region6_blood_moon_battlefield.png",
+      "region": 6,
+      "drawCalls": 1,
+      "triangles": 1,
+      "geometries": 377,
+      "textures": 34,
+      "enemies": 4,
+      "interactables": 7
+    },
+    {
+      "scene": "08_region7_realm_beneath_veil.png",
+      "region": 7,
+      "drawCalls": 1,
+      "triangles": 1,
+      "geometries": 369,
+      "textures": 34,
+      "enemies": 3,
+      "interactables": 8
+    }
+  ]
+}

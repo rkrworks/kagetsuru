@@ -1,0 +1,18 @@
+{
+  "name": "kagetsuru-oath-of-the-last-sun-3d",
+  "version": "3.0.0",
+  "description": "KAGETSURO: Oath of the Last Sun — Complete 3D Dark-Fantasy Action RPG",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/bundle.mjs",
+    "start": "node scripts/server.mjs",
+    "test": "node tests/run_tests.mjs"
+  },
+  "dependencies": {
+    "three": "^0.169.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "playwright-core": "^1.48.2"
+  }
+}

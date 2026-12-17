@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KAGETSURO: Oath of the Last Sun — 3D Action RPG</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- 3D-Backed Main Menu -->
+  <div id="main-menu" class="overlay-screen">
+    <div class="menu-vignette"></div>
+    <div class="menu-content">
+      <div class="menu-kicker">3D ACTION RPG • PRODUCTION RELEASE v3.0</div>
+      <h1 class="menu-title">KAGETSURO</h1>
+      <div class="menu-subtitle">OATH OF THE LAST SUN</div>
+      <p class="menu-quote">"When the sun forgets the living, the dead remember every oath."</p>
+      <div class="menu-buttons">
+        <button id="btn-continue" class="btn-primary" style="display:none;">CONTINUE PILGRIMAGE</button>
+        <button id="btn-new-game" class="btn-primary">NEW PILGRIMAGE</button>
+        <button id="btn-boss-practice" class="btn-secondary">BOSS PRACTICE ARENA</button>
+        <button id="btn-story-archive" class="btn-secondary">CINEMATIC STORY ARCHIVE</button>
+        <button id="btn-load-menu" class="btn-secondary">SAVE / IMPORT SLOTS</button>
+        <button id="btn-settings-menu" class="btn-secondary">SETTINGS & GRAPHICS</button>
+      </div>
+      <div class="menu-footer">
+        WASD Move • Mouse Camera • LMB/J Attack • RMB/I Heavy • L Deflect • K Dodge • U Spirit • H Heal • Q Lock-On • E Interact • Tab Inventory • M Map
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hidden">
+    <div id="fps-overlay" class="fps-badge">60 FPS</div>
+
+    <div class="hud-top-left">
+      <div class="stat-group">
+        <div class="stat-label"><span>VITALITY</span><span id="hp-text">100 / 100</span></div>
+        <div class="bar-track hp-track"><div id="hp-fill" class="bar-fill hp-fill" style="width:100%"></div></div>
+      </div>
+      <div class="stat-group">
+        <div class="stat-label"><span>SPIRIT</span><span id="sp-text">45 / 100</span></div>
+        <div class="bar-track sp-track"><div id="sp-fill" class="bar-fill sp-fill" style="width:45%"></div></div>
+      </div>
+      <div class="hud-pills">
+        <span class="pill">HEAL <strong id="heal-count">3/3</strong> [H]</span>
+        <span class="pill gold-pill">KOKU <strong id="koku-count">50</strong></span>
+        <span class="pill">HOSHIKIRI <strong id="katana-lv">Lv.1</strong></span>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <div id="region-mini" class="region-mini">THE ASHEN VILLAGE</div>
+      <div id="objective-text" class="objective-mini">Solar Seals Remaining: 6</div>
+      <div class="hud-shortcuts">[TAB] Armory • [M] Map • [N] Journal • [ESC] Pause</div>
+    </div>
+
+    <div id="region-banner" class="region-banner hidden">
+      <div id="region-banner-title" class="region-banner-title">THE ASHEN VILLAGE</div>
+      <div id="region-banner-sub" class="region-banner-sub">CHAPTER 1 — WHERE THE SOLAR BELL FELL SILENT</div>
+    </div>
+
+    <div id="boss-bar" class="boss-bar hidden">
+      <div class="boss-header">
+        <div>
+          <span id="boss-name" class="boss-name">ONI-KABUTO WARDEN</span>
+          <span id="boss-title" class="boss-title">Gatekeeper of the Crimson Expanse</span>
+        </div>
+        <span id="boss-phase-badge" class="boss-phase">PHASE 1</span>
+      </div>
+      <div class="bar-track boss-hp-track"><div id="boss-hp-fill" class="bar-fill boss-hp-fill" style="width:100%"></div></div>
+      <div class="bar-track boss-stagger-track"><div id="boss-stagger-fill" class="bar-fill boss-stagger-fill" style="width:0%"></div></div>
+    </div>
+
+    <div id="interact-prompt" class="interact-prompt hidden">[E] INTERACT</div>
+    <div id="lock-reticle" class="lock-reticle hidden"></div>
+    <div id="floating-layer" class="floating-layer"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-banner" class="toast-banner"></div>
+
+  <!-- Cinematic Cutscene & Voice Subtitle Overlay -->
+  <div id="cinema-overlay" class="cinema-overlay hidden">
+    <div class="cinema-bar top">
+      <span id="cinema-title" class="cinema-title">I. ASHEN AWAKENING</span>
+      <span id="cinema-voice-badge" class="cinema-voice-badge">VOICED SCENE</span>
+    </div>
+    <div class="cinema-bar bottom">
+      <div class="cinema-dialogue">
+        <div id="cinema-speaker" class="cinema-speaker">HOTARU</div>
+        <div id="cinema-text" class="cinema-text">...</div>
+      </div>
+      <div class="cinema-controls">
+        <span id="cinema-progress" class="muted">1 / 6</span>
+        <button id="btn-cinema-replay" class="btn-small">REPLAY VOICE [R]</button>
+        <button id="btn-cinema-skip" class="btn-small">SKIP [ESC]</button>
+        <button id="btn-cinema-next" class="btn-primary">NEXT [SPACE]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Death Screen -->
+  <div id="death-overlay" class="death-overlay hidden">
+    <div class="death-card">
+      <div class="death-kanji">影散</div>
+      <h2>YOUR OATH REMAINS UNBROKEN</h2>
+      <p class="muted">Hotaru's cold-blue flame recalls you to the last Hokora Shrine.</p>
+      <button id="btn-respawn" class="btn-primary">RISE AT HOKORA SHRINE</button>
+    </div>
+  </div>
+
+  <!-- Modal Backdrop (Inventory, Map, Journal, Archive, Boss Practice, Saves, Settings, Pause) -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-window">
+      <div class="modal-header">
+        <h2 id="modal-title">MENU</h2>
+        <button id="btn-modal-close" class="btn-small">CLOSE [ESC]</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="dist/bundle.js"></script>
+</body>
+</html>
